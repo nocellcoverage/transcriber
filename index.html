@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
-<link rel="icon" href="favicon.ico" sizes="48x48">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <title>TRANSCRIBER — NOCELLCOVERAGE</title>
 <style>
 :root{
@@ -58,9 +58,6 @@ button:hover{color:var(--hi)}
 button:disabled{opacity:.4;cursor:default}
 button.primary{background:var(--hi);color:#1C1C1C;padding:6px 14px;align-self:flex-start}
 button.primary:hover{color:#1C1C1C}
-.acts{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
-.acts button{line-height:19px}
-.acts button::before{content:"⋯ "}
 select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var(--rule);padding:3px 5px;max-width:100%}
 .drop{border:1px dashed var(--rule);background:var(--imgbg);padding:26px 12px;text-align:center;cursor:pointer;
   color:var(--ink2);font-size:12.5px}
@@ -72,13 +69,20 @@ select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var
 .status{font-size:12.5px;min-height:18px;color:var(--ink)}
 .status.err{color:#c04b4b}
 
-/* editor stage */
-.stage{margin-left:var(--col-info);padding:calc(var(--topbar) + 10px) 16px 48px;display:flex;flex-direction:column;gap:12px;max-width:calc(var(--col-info) + 700px)}
-.stage .shead{display:flex;justify-content:space-between;align-items:baseline}
-input.title{font:inherit;font-size:17px;font-weight:500;color:var(--hi);background:none;border:0;border-bottom:1px solid var(--rule);
-  padding:2px 0 6px;width:100%}
-input.title::placeholder{color:var(--ink2);font-style:italic}
-.block{background:var(--imgbg);border:1px solid var(--rule);padding:10px 12px}
+/* entries */
+.stage{margin-left:var(--col-info);padding:calc(var(--topbar) + 10px) 16px 48px;display:flex;flex-direction:column;gap:10px;max-width:calc(var(--col-info) + 700px)}
+.entry{border:1px solid var(--rule)}
+.entry-head{display:flex;gap:10px;align-items:baseline;padding:8px 12px}
+.tog{flex:0 0 14px;font-size:11px;color:var(--ink2)}
+.etitle{flex:1;min-width:0;font:inherit;font-size:15px;font-weight:500;color:var(--hi);background:none;border:0;outline:none}
+.etitle::placeholder{color:var(--ink2);font-style:italic}
+.emeta{font-size:12px;font-style:italic;color:var(--ink2);white-space:nowrap}
+.erm{font-size:12.5px;color:var(--ink2)}
+.erm:hover{color:#c04b4b}
+.entry-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.acts-row{display:flex;gap:16px;font-size:12.5px;flex-wrap:wrap}
+.block{background:var(--imgbg);border:1px solid var(--rule);padding:10px 12px;margin-bottom:8px}
+.block:last-child{margin-bottom:0}
 .block-bar{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
 .stamp{font-style:italic;color:var(--ink2);font-size:12px}
 .block-bar .actions{display:flex;gap:12px;font-size:12.5px}
@@ -114,8 +118,8 @@ input.title::placeholder{color:var(--ink2);font-style:italic}
       <a href="https://blog.nocellcoverage.xyz/admin/">posting portal</a>
     </div>
     <div class="rc">
-      <p>Drop a field recording, get text to chop up for the blog. Whisper runs inside this browser — the audio never leaves this machine.</p>
-      <p class="credit">First use of a model downloads it once, then it's cached by the browser.</p>
+      <p>Drop a field recording, get text to chop up for the blog. Each recording becomes an entry on the right — expand it, split it into blocks, clean it up.</p>
+      <p class="credit">Whisper runs inside this browser — the audio never leaves this machine. First use of a model downloads it once, then it's cached.</p>
     </div>
   </div>
   <hr>
@@ -141,34 +145,17 @@ input.title::placeholder{color:var(--ink2);font-style:italic}
       <div class="status" id="status"></div>
     </div>
   </div>
-  <div id="editsec" hidden>
-    <hr>
-    <div class="row">
-      <span class="rl"><svg class="g-comet" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="46.14" cy="17.86" r="6.00" fill="currentColor"/><circle cx="40.53" cy="13.31" r="5.31" fill="currentColor"/><circle cx="33.50" cy="10.96" r="4.65" fill="currentColor"/><circle cx="25.90" cy="11.24" r="4.03" fill="currentColor"/><circle cx="18.71" cy="14.24" r="3.44" fill="currentColor"/><circle cx="12.88" cy="19.71" r="2.89" fill="currentColor"/><circle cx="9.26" cy="27.05" r="2.39" fill="currentColor"/><circle cx="8.42" cy="35.39" r="1.94" fill="currentColor"/><circle cx="10.62" cy="43.68" r="1.54" fill="currentColor"/><circle cx="15.69" cy="50.83" r="1.20" fill="currentColor"/><circle cx="23.10" cy="55.85" r="0.94" fill="currentColor"/><circle cx="32.00" cy="58.00" r="0.80" fill="currentColor"/></svg> Editing</span>
-      <div class="rc">
-        <div class="acts">
-          <button id="check">check writing</button>
-          <button id="fixspelling" hidden>fix all spelling</button>
-          <button id="copyall">copy all</button>
-          <button id="download">download .txt</button>
-          <button id="discard">discard transcript</button>
-        </div>
-        <p class="credit">"check writing" sends the text to api.languagetool.org for grammar suggestions — the only thing on this page that leaves your browser. Red-underlined words in the text are the browser's own spellcheck; right-click them.</p>
-        <div class="status" id="status2"></div>
-      </div>
-    </div>
-  </div>
   <hr>
   <div class="foot">
     <span class="small dim">Runs locally in this browser — recordings are never uploaded.</span>
+    <span class="small dim">"check writing" sends text to api.languagetool.org — the only thing that leaves.</span>
     <span class="small dim">©2026 — NOCELLCOVERAGE</span>
   </div>
 </aside>
 
-<main class="stage" id="stage">
-  <p class="lede" id="empty">No transcript yet — drop a recording on the left.</p>
-  <input class="title" id="title" placeholder="Working title" hidden>
-  <div id="blocks"></div>
+<main class="stage">
+  <p class="lede" id="empty">No entries yet — drop a recording on the left.</p>
+  <div id="entries"></div>
 </main>
 
 <script>
@@ -177,10 +164,10 @@ const AUTOSAVE_KEY = "ncc_transcribe_autosave";
 const MODEL_KEY = "ncc_transcribe_model";
 const SAMPLE_RATE = 16000;
 
-let audioData = null;       // Float32Array @ 16kHz mono
+let entries = [];           // {title, duration, open, chunks:[{text,t0,t1,issues}], status}
+let audioData = null;
 let audioDuration = 0;
 let fileName = "";
-let chunks = [];            // {text, t0, t1, issues:[{offset,length,orig,message,replacements,issueType}]}
 let worker = null;
 let device = "wasm";
 let busy = false;
@@ -189,8 +176,9 @@ let busy = false;
 function setStatus(msg, err) {
   const el = $("status"); el.textContent = msg; el.className = "status" + (err ? " err" : "");
 }
-function setStatus2(msg, err) {
-  const el = $("status2"); el.textContent = msg; el.className = "status" + (err ? " err" : "");
+function setES(en, msg, err) {
+  en.status = msg;
+  if (en._st) { en._st.textContent = msg; en._st.className = "status" + (err ? " err" : ""); }
 }
 function fmtTime(s) {
   s = Math.max(0, Math.round(s));
@@ -205,15 +193,13 @@ function autosize(ta) {
 function save() {
   try {
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
-      title: $("title").value,
-      chunks: chunks.map((c) => ({ text: c.text, t0: c.t0, t1: c.t1 })),
+      v: 2,
+      entries: entries.map((en) => ({
+        title: en.title, duration: en.duration, open: en.open,
+        chunks: en.chunks.map((c) => ({ text: c.text, t0: c.t0, t1: c.t1 })),
+      })),
     }));
   } catch (e) {}
-}
-function showEditor(show) {
-  $("editsec").hidden = !show;
-  $("title").hidden = !show;
-  $("empty").hidden = show;
 }
 
 /* ---------- engine detection ---------- */
@@ -282,7 +268,6 @@ function ensureWorker() {
 
 $("go").onclick = () => {
   if (!audioData || busy) return;
-  if (chunks.length && !confirm("Replace the current transcript?")) return;
   runTranscription(device);
 };
 
@@ -309,15 +294,18 @@ function runTranscription(dev) {
       busy = false;
       $("go").disabled = false;
       $("bar").style.display = "none";
-      chunks = groupSegments(m.chunks);
-      $("title").value = fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
-      showEditor(true);
-      renderChunks();
+      entries.unshift({
+        title: fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim(),
+        duration: audioDuration,
+        open: true,
+        chunks: groupSegments(m.chunks),
+        status: "",
+      });
+      renderEntries();
       save();
-      setStatus("Done — " + fmtTime(audioDuration) + " of audio, " + chunks.length + " block" + (chunks.length === 1 ? "" : "s") + ".");
+      setStatus("Done — " + fmtTime(audioDuration) + " of audio.");
     } else if (m.type === "error") {
       if (dev === "webgpu") {
-        // GPU path failed on this machine — fall back to CPU automatically
         try { worker.terminate(); } catch (e) {}
         worker = null;
         device = "wasm";
@@ -360,67 +348,135 @@ function groupSegments(segs) {
   return out.length ? out : [{ text: "", t0: 0, t1: 0, issues: [] }];
 }
 
-/* ---------- editor ---------- */
-function renderChunks() {
-  const wrap = $("blocks");
+/* ---------- entries ---------- */
+function renderEntries() {
+  const wrap = $("entries");
   wrap.innerHTML = "";
-  chunks.forEach((c, i) => {
-    if (!c.issues) c.issues = [];
-    const div = document.createElement("div"); div.className = "block";
-    const bar = document.createElement("div"); bar.className = "block-bar";
-    const stamp = document.createElement("span"); stamp.className = "stamp";
-    stamp.textContent = fmtTime(c.t0) + "–" + fmtTime(c.t1);
-    const actions = document.createElement("div"); actions.className = "actions";
-    const mk = (t, fn, disabled) => {
-      const b = document.createElement("button"); b.textContent = t; b.onclick = fn;
-      if (disabled) b.disabled = true;
-      actions.appendChild(b);
-    };
-    const ta = document.createElement("textarea");
-    mk("merge ↑", () => {
-      chunks[i - 1].text += " " + c.text;
-      chunks[i - 1].t1 = c.t1;
-      chunks[i - 1].issues = [];
-      chunks.splice(i, 1);
-      renderChunks(); save();
-    }, i === 0);
-    mk("split", () => {
-      const pos = ta.selectionStart;
-      if (pos <= 0 || pos >= c.text.length) { setStatus2("Click where the split should go inside the text first, then hit split."); return; }
-      const a = c.text.slice(0, pos).trim(), b = c.text.slice(pos).trim();
-      const mid = c.t0 + (c.t1 - c.t0) * (pos / c.text.length);
-      chunks.splice(i, 1,
-        { text: a, t0: c.t0, t1: mid, issues: [] },
-        { text: b, t0: mid, t1: c.t1, issues: [] });
-      renderChunks(); save(); setStatus2("");
-    });
-    mk("copy", async () => {
-      try { await navigator.clipboard.writeText(c.text); setStatus2("Block copied."); } catch (e) {}
-    });
-    mk("remove", () => { chunks.splice(i, 1); renderChunks(); save(); });
-    bar.appendChild(stamp); bar.appendChild(actions);
-    div.appendChild(bar);
-    ta.value = c.text;
-    ta.spellcheck = true;
-    ta.oninput = () => {
-      c.text = ta.value;
-      if (c.issues.length) { c.issues = []; renderIssues(div, i); updateFixButton(); }
-      autosize(ta); save();
-    };
-    div.appendChild(ta);
-    const iss = document.createElement("div"); iss.className = "issues";
-    div.appendChild(iss);
-    wrap.appendChild(div);
-    autosize(ta);
-    renderIssues(div, i);
+  $("empty").hidden = entries.length > 0;
+  entries.forEach((en, ei) => {
+    const el = entryEl(en, ei);
+    wrap.appendChild(el);
+    el.querySelectorAll("textarea").forEach(autosize);
   });
-  updateFixButton();
 }
 
-function renderIssues(blockDiv, i) {
+function entryEl(en, ei) {
+  const e = document.createElement("section"); e.className = "entry";
+  const head = document.createElement("div"); head.className = "entry-head";
+  const tog = document.createElement("button"); tog.className = "tog";
+  tog.textContent = en.open ? "▾" : "▸";
+  tog.setAttribute("aria-label", en.open ? "collapse" : "expand");
+  tog.onclick = () => { en.open = !en.open; renderEntries(); save(); };
+  const ti = document.createElement("input"); ti.className = "etitle";
+  ti.value = en.title; ti.placeholder = "Untitled";
+  ti.oninput = () => { en.title = ti.value; save(); };
+  const meta = document.createElement("span"); meta.className = "emeta";
+  meta.textContent = en.chunks.length + " block" + (en.chunks.length === 1 ? "" : "s")
+    + (en.duration ? " · " + fmtTime(en.duration) : "");
+  const rm = document.createElement("button"); rm.className = "erm"; rm.textContent = "remove";
+  rm.onclick = () => {
+    if (!confirm('Remove entry "' + (en.title || "Untitled") + '"?')) return;
+    entries.splice(ei, 1); renderEntries(); save();
+  };
+  head.append(tog, ti, meta, rm);
+  e.appendChild(head);
+
+  if (en.open) {
+    const body = document.createElement("div"); body.className = "entry-body";
+    const row = document.createElement("div"); row.className = "acts-row";
+    const mk = (t, fn) => {
+      const b = document.createElement("button"); b.textContent = t; b.onclick = fn;
+      row.appendChild(b); return b;
+    };
+    mk("check writing", () => checkWriting(en));
+    const n = countFixable(en);
+    const fx = mk("fix all spelling" + (n ? " (" + n + ")" : ""), () => fixSpelling(en));
+    fx.hidden = n === 0;
+    mk("copy all", async () => {
+      try {
+        await navigator.clipboard.writeText(en.chunks.map((c) => c.text).join("\n\n"));
+        setES(en, "Copied.");
+      } catch (err) { setES(en, "Couldn't copy — select the text manually.", true); }
+    });
+    mk("download .txt", () => {
+      const blob = new Blob([en.chunks.map((c) => c.text).join("\n\n") + "\n"], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (en.title.trim() || "transcript").replace(/[^a-z0-9 _-]+/gi, "") + ".txt";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    body.appendChild(row);
+
+    const bl = document.createElement("div");
+    en.chunks.forEach((c, i) => bl.appendChild(blockEl(en, c, i)));
+    body.appendChild(bl);
+
+    const st = document.createElement("div"); st.className = "status";
+    st.textContent = en.status || "";
+    en._st = st;
+    body.appendChild(st);
+    e.appendChild(body);
+  } else {
+    en._st = null;
+  }
+  return e;
+}
+
+function blockEl(en, c, i) {
+  if (!c.issues) c.issues = [];
+  const div = document.createElement("div"); div.className = "block";
+  const bar = document.createElement("div"); bar.className = "block-bar";
+  const stamp = document.createElement("span"); stamp.className = "stamp";
+  stamp.textContent = fmtTime(c.t0) + "–" + fmtTime(c.t1);
+  const actions = document.createElement("div"); actions.className = "actions";
+  const mk = (t, fn, disabled) => {
+    const b = document.createElement("button"); b.textContent = t; b.onclick = fn;
+    if (disabled) b.disabled = true;
+    actions.appendChild(b);
+  };
+  const ta = document.createElement("textarea");
+  mk("merge ↑", () => {
+    en.chunks[i - 1].text += " " + c.text;
+    en.chunks[i - 1].t1 = c.t1;
+    en.chunks[i - 1].issues = [];
+    en.chunks.splice(i, 1);
+    renderEntries(); save();
+  }, i === 0);
+  mk("split", () => {
+    const pos = ta.selectionStart;
+    if (pos <= 0 || pos >= c.text.length) { setES(en, "Click where the split should go inside the text first, then hit split."); return; }
+    const a = c.text.slice(0, pos).trim(), b = c.text.slice(pos).trim();
+    const mid = c.t0 + (c.t1 - c.t0) * (pos / c.text.length);
+    en.chunks.splice(i, 1,
+      { text: a, t0: c.t0, t1: mid, issues: [] },
+      { text: b, t0: mid, t1: c.t1, issues: [] });
+    renderEntries(); save(); setES(en, "");
+  });
+  mk("copy", async () => {
+    try { await navigator.clipboard.writeText(c.text); setES(en, "Block copied."); } catch (e) {}
+  });
+  mk("remove", () => { en.chunks.splice(i, 1); renderEntries(); save(); });
+  bar.appendChild(stamp); bar.appendChild(actions);
+  div.appendChild(bar);
+  ta.value = c.text;
+  ta.spellcheck = true;
+  ta.oninput = () => {
+    c.text = ta.value;
+    if (c.issues.length) { c.issues = []; renderIssues(div, en, c); }
+    autosize(ta); save();
+  };
+  div.appendChild(ta);
+  const iss = document.createElement("div"); iss.className = "issues";
+  div.appendChild(iss);
+  renderIssues(div, en, c);
+  return div;
+}
+
+function renderIssues(blockDiv, en, c) {
   const wrap = blockDiv.querySelector(".issues");
   wrap.innerHTML = "";
-  (chunks[i].issues || []).forEach((iss, j) => {
+  (c.issues || []).forEach((iss, j) => {
     const row = document.createElement("div"); row.className = "issue";
     const orig = document.createElement("span"); orig.className = "orig"; orig.textContent = iss.orig;
     row.appendChild(orig);
@@ -429,56 +485,49 @@ function renderIssues(blockDiv, i) {
       row.appendChild(arrow);
       iss.replacements.forEach((r) => {
         const b = document.createElement("button"); b.textContent = r;
-        b.onclick = () => applyIssue(i, j, r);
+        b.onclick = () => {
+          c.text = c.text.slice(0, iss.offset) + r + c.text.slice(iss.offset + iss.length);
+          const delta = r.length - iss.length;
+          c.issues.splice(j, 1);
+          c.issues.forEach((o) => { if (o.offset > iss.offset) o.offset += delta; });
+          renderEntries(); save();
+        };
         row.appendChild(b);
       });
     }
     const msg = document.createElement("span"); msg.className = "msg"; msg.textContent = iss.message;
     row.appendChild(msg);
     const ign = document.createElement("button"); ign.textContent = "ignore"; ign.className = "dim";
-    ign.onclick = () => { chunks[i].issues.splice(j, 1); renderIssues(blockDiv, i); updateFixButton(); };
+    ign.onclick = () => { c.issues.splice(j, 1); renderEntries(); };
     row.appendChild(ign);
     wrap.appendChild(row);
   });
 }
 
-function applyIssue(ci, ii, repl) {
-  const c = chunks[ci], iss = c.issues[ii];
-  c.text = c.text.slice(0, iss.offset) + repl + c.text.slice(iss.offset + iss.length);
-  const delta = repl.length - iss.length;
-  c.issues.splice(ii, 1);
-  c.issues.forEach((o) => { if (o.offset > iss.offset) o.offset += delta; });
-  renderChunks(); save();
-}
-
-function updateFixButton() {
-  const n = chunks.reduce((a, c) => a + (c.issues || []).filter((x) => x.issueType === "misspelling" && x.replacements.length).length, 0);
-  $("fixspelling").hidden = n === 0;
-  $("fixspelling").textContent = "fix all spelling (" + n + ")";
+function countFixable(en) {
+  return en.chunks.reduce((a, c) => a + (c.issues || []).filter((x) => x.issueType === "misspelling" && x.replacements.length).length, 0);
 }
 
 /* ---------- grammar / spell check via LanguageTool ---------- */
-$("check").onclick = async () => {
-  if (!chunks.length) return;
-  $("check").disabled = true;
+async function checkWriting(en) {
+  if (!en.chunks.length) return;
   try {
-    chunks.forEach((c) => (c.issues = []));
-    // batch consecutive blocks into requests under the free API's ~20KB limit
+    en.chunks.forEach((c) => (c.issues = []));
     const batches = [];
     let cur = { items: [], len: 0 };
-    chunks.forEach((c, i) => {
+    en.chunks.forEach((c, i) => {
       if (cur.len + c.text.length + 2 > 19000 && cur.items.length) { batches.push(cur); cur = { items: [], len: 0 }; }
       cur.items.push(i); cur.len += c.text.length + 2;
     });
     if (cur.items.length) batches.push(cur);
     let total = 0;
     for (let bi = 0; bi < batches.length; bi++) {
-      setStatus2("Checking writing…" + (batches.length > 1 ? " (" + (bi + 1) + "/" + batches.length + ")" : ""));
+      setES(en, "Checking writing…" + (batches.length > 1 ? " (" + (bi + 1) + "/" + batches.length + ")" : ""));
       let text = "";
       const map = [];
       for (const i of batches[bi].items) {
-        map.push({ chunk: i, start: text.length, end: text.length + chunks[i].text.length });
-        text += chunks[i].text + "\n\n";
+        map.push({ chunk: i, start: text.length, end: text.length + en.chunks[i].text.length });
+        text += en.chunks[i].text + "\n\n";
       }
       const res = await fetch("https://api.languagetool.org/v2/check", {
         method: "POST",
@@ -490,7 +539,7 @@ $("check").onclick = async () => {
       for (const m of data.matches || []) {
         const seg = map.find((s) => m.offset >= s.start && m.offset + m.length <= s.end);
         if (!seg) continue;
-        chunks[seg.chunk].issues.push({
+        en.chunks[seg.chunk].issues.push({
           offset: m.offset - seg.start,
           length: m.length,
           orig: text.substr(m.offset, m.length),
@@ -502,71 +551,50 @@ $("check").onclick = async () => {
       }
       if (bi < batches.length - 1) await new Promise((r) => setTimeout(r, 3500));
     }
-    chunks.forEach((c) => c.issues.sort((a, b) => a.offset - b.offset));
-    renderChunks();
-    setStatus2(total ? total + " suggestion" + (total === 1 ? "" : "s") + " — click a replacement to apply it." : "No issues found.");
+    en.chunks.forEach((c) => c.issues.sort((a, b) => a.offset - b.offset));
+    en.status = total ? total + " suggestion" + (total === 1 ? "" : "s") + " — click a replacement to apply it." : "No issues found.";
+    renderEntries();
   } catch (err) {
-    setStatus2("Check failed: " + err.message, true);
+    setES(en, "Check failed: " + err.message, true);
   }
-  $("check").disabled = false;
-};
+}
 
-$("fixspelling").onclick = () => {
-  chunks.forEach((c) => {
+function fixSpelling(en) {
+  en.chunks.forEach((c) => {
     const fixes = (c.issues || [])
       .filter((x) => x.issueType === "misspelling" && x.replacements.length)
-      .sort((a, b) => b.offset - a.offset); // back-to-front so offsets stay valid
+      .sort((a, b) => b.offset - a.offset);
     for (const f of fixes) {
       c.text = c.text.slice(0, f.offset) + f.replacements[0] + c.text.slice(f.offset + f.length);
     }
     c.issues = (c.issues || []).filter((x) => !(x.issueType === "misspelling" && x.replacements.length));
   });
-  renderChunks(); save();
-  setStatus2("Spelling fixes applied.");
-};
+  en.status = "Spelling fixes applied.";
+  renderEntries(); save();
+}
 
-/* ---------- output ---------- */
-$("copyall").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(chunks.map((c) => c.text).join("\n\n"));
-    setStatus2("Full transcript copied.");
-  } catch (e) { setStatus2("Couldn't copy — select the text manually.", true); }
-};
-
-$("download").onclick = () => {
-  const blob = new Blob([chunks.map((c) => c.text).join("\n\n") + "\n"], { type: "text/plain" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = ($("title").value.trim() || "transcript").replace(/[^a-z0-9 _-]+/gi, "") + ".txt";
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
-$("discard").onclick = () => {
-  if (!confirm("Discard this transcript?")) return;
-  chunks = [];
-  localStorage.removeItem(AUTOSAVE_KEY);
-  $("blocks").innerHTML = "";
-  $("title").value = "";
-  showEditor(false);
-  setStatus(""); setStatus2("");
-};
-
-$("title").oninput = save;
-
-/* ---------- restore autosave ---------- */
+/* ---------- restore autosave (with migration from the single-entry format) ---------- */
 (() => {
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
-    if (!raw) return;
+    if (!raw) { renderEntries(); return; }
     const d = JSON.parse(raw);
-    if (!d.chunks || !d.chunks.length || !d.chunks.some((c) => c.text && c.text.trim())) return;
-    chunks = d.chunks.map((c) => ({ text: c.text || "", t0: c.t0 || 0, t1: c.t1 || 0, issues: [] }));
-    $("title").value = d.title || "";
-    showEditor(true);
-    renderChunks();
-    setStatus2("Restored your last transcript — discard it if you're done with it.");
+    if (d && d.v === 2 && Array.isArray(d.entries)) {
+      entries = d.entries.map((en) => ({
+        title: en.title || "", duration: en.duration || 0, open: !!en.open, status: "",
+        chunks: (en.chunks || []).map((c) => ({ text: c.text || "", t0: c.t0 || 0, t1: c.t1 || 0, issues: [] })),
+      }));
+    } else if (d && Array.isArray(d.chunks) && d.chunks.some((c) => c.text && c.text.trim())) {
+      entries = [{
+        title: d.title || "", open: true, status: "",
+        duration: d.chunks.length ? (d.chunks[d.chunks.length - 1].t1 || 0) : 0,
+        chunks: d.chunks.map((c) => ({ text: c.text || "", t0: c.t0 || 0, t1: c.t1 || 0, issues: [] })),
+      }];
+      save();
+    }
+    entries = entries.filter((en) => en.chunks.length);
   } catch (e) {}
+  renderEntries();
 })();
 </script>
 </body>
