@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<title>TRANSCRIBER — NOCELLCOVERAGE</title>
+<style>
+:root{
+  --bg:#1C1C1C; --ink:#BBBBBB; --ink2:#868481; --hi:#F2F1EE;
+  --rule:#3C3B3A; --imgbg:#292928;
+  --serif:"EB Garamond", Georgia, "Times New Roman", serif;
+  --topbar:37px; --col-info:440px;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:#3C3B3A transparent}
+*::-webkit-scrollbar{width:5px;height:5px}
+*::-webkit-scrollbar-thumb{background:#3C3B3A;border-radius:3px}
+*::-webkit-scrollbar-track{background:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--serif);font-size:13px;line-height:1.4;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{color:var(--ink);text-decoration:none}
+a:hover{color:var(--hi)}
+a:focus-visible,button:focus-visible{outline:1px solid var(--ink2);outline-offset:2px}
+hr{border:0;border-top:1px solid var(--rule);margin:12px 0}
+.dim{color:var(--ink2)}
+.small{font-size:12px}
+.label{font-style:italic;color:var(--ink2)}
+.lede{font-style:italic;color:var(--ink2)}
+.rl svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+
+/* top bar */
+.topbar{position:fixed;inset:0 0 auto 0;height:var(--topbar);display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;border-bottom:1px solid var(--rule);background:var(--bg);z-index:10}
+.topbar .mark{display:flex;align-items:center;gap:10px}
+.topbar .mark img{height:13px;width:auto}
+.topbar .mark img.anim{image-rendering:pixelated;height:23px}
+.topbar .tool{font-style:italic;color:var(--ink2);font-size:12.5px}
+
+/* info column */
+.info{position:fixed;top:var(--topbar);left:0;bottom:0;width:var(--col-info);overflow-y:auto;
+  padding:10px 16px 20px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:14px}
+.row .rl{flex:0 0 128px;font-size:12.5px}
+.row .rc{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.links{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.credit{font-style:italic;color:var(--ink2);font-size:12.5px;line-height:1.35}
+.foot{display:flex;flex-direction:column;gap:0;margin-top:auto;padding-top:12px}
+.foot span{line-height:19px}
+
+/* controls */
+button{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:hover{color:var(--hi)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--hi);color:#1C1C1C;padding:6px 14px;align-self:flex-start}
+button.primary:hover{color:#1C1C1C}
+.acts{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
+.acts button{line-height:19px}
+.acts button::before{content:"⋯ "}
+select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var(--rule);padding:3px 5px;max-width:100%}
+.drop{border:1px dashed var(--rule);background:var(--imgbg);padding:26px 12px;text-align:center;cursor:pointer;
+  color:var(--ink2);font-size:12.5px}
+.drop.over,.drop:hover{border-color:var(--ink2);color:var(--ink)}
+.fileline{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;flex-wrap:wrap}
+.fileline .fn{color:var(--hi);word-break:break-all}
+.bar{height:3px;background:var(--imgbg);border:1px solid var(--rule);display:none}
+.bar i{display:block;height:100%;width:0%;background:var(--ink);transition:width .2s}
+.status{font-size:12.5px;min-height:18px;color:var(--ink)}
+.status.err{color:#c04b4b}
+
+/* editor stage */
+.stage{margin-left:var(--col-info);padding:calc(var(--topbar) + 10px) 16px 48px;display:flex;flex-direction:column;gap:12px;max-width:calc(var(--col-info) + 700px)}
+.stage .shead{display:flex;justify-content:space-between;align-items:baseline}
+input.title{font:inherit;font-size:17px;font-weight:500;color:var(--hi);background:none;border:0;border-bottom:1px solid var(--rule);
+  padding:2px 0 6px;width:100%}
+input.title::placeholder{color:var(--ink2);font-style:italic}
+.block{background:var(--imgbg);border:1px solid var(--rule);padding:10px 12px}
+.block-bar{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.stamp{font-style:italic;color:var(--ink2);font-size:12px}
+.block-bar .actions{display:flex;gap:12px;font-size:12.5px}
+.block textarea{width:100%;font:inherit;color:var(--ink);background:none;border:0;outline:none;resize:none;display:block;line-height:1.45}
+.issues:not(:empty){margin-top:8px}
+.issue{display:flex;gap:10px;align-items:baseline;font-size:12.5px;padding:4px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
+.issue .orig{color:#c04b4b}
+.issue .msg{color:var(--ink2)}
+.issue button{text-decoration:underline;text-underline-offset:2px}
+
+/* phones / narrow */
+@media (max-width:980px){
+  .info{position:static;width:auto;border-right:0;border-bottom:1px solid var(--rule);padding-top:calc(var(--topbar) + 10px)}
+  .foot{margin-top:0}
+  .stage{margin-left:0;padding-top:10px;max-width:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="mark"><img src="assets/wordmark.svg" alt="NOCELLCOVERAGE®"><img class="anim" src="assets/mark-anim.webp" alt=""></span>
+  <span class="tool">Transcriber</span>
+</header>
+
+<aside class="info">
+  <span class="label">Transcriber</span>
+  <hr>
+  <div class="row">
+    <div class="rl links">
+      <a href="https://nocellcoverage.xyz">nocellcoverage.xyz</a>
+      <a href="https://blog.nocellcoverage.xyz">blog</a>
+      <a href="https://blog.nocellcoverage.xyz/admin/">posting portal</a>
+    </div>
+    <div class="rc">
+      <p>Drop a field recording, get text to chop up for the blog. Whisper runs inside this browser — the audio never leaves this machine.</p>
+      <p class="credit">First use of a model downloads it once, then it's cached by the browser.</p>
+    </div>
+  </div>
+  <hr>
+  <div class="row">
+    <span class="rl"><svg class="g-cell" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32.00" cy="32.00" r="4.60" fill="currentColor"/><circle cx="32.00" cy="19.50" r="3.60" fill="currentColor"/><circle cx="42.83" cy="25.75" r="3.60" fill="currentColor"/><circle cx="42.83" cy="38.25" r="3.60" fill="currentColor"/><circle cx="32.00" cy="44.50" r="3.60" fill="currentColor"/><circle cx="21.17" cy="38.25" r="3.60" fill="currentColor"/><circle cx="21.17" cy="25.75" r="3.60" fill="currentColor"/><circle cx="42.75" cy="13.38" r="2.20" fill="currentColor"/><circle cx="53.50" cy="32.00" r="2.20" fill="currentColor"/><circle cx="42.75" cy="50.62" r="2.20" fill="currentColor"/><circle cx="21.25" cy="50.62" r="2.20" fill="currentColor"/><circle cx="10.50" cy="32.00" r="2.20" fill="currentColor"/><circle cx="21.25" cy="13.38" r="2.20" fill="currentColor"/></svg> Recording</span>
+    <div class="rc">
+      <div class="drop" id="drop">drop an .mp3 / .wav / .m4a here,<br>or click to choose</div>
+      <input type="file" id="file-input" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+      <div class="fileline" id="fileline" hidden>
+        <span class="fn" id="filename"></span>
+        <span class="dim" id="fileinfo"></span>
+      </div>
+      <div class="fileline">
+        <select id="model">
+          <option value="onnx-community/whisper-tiny.en">tiny — fastest, rough (~65 MB)</option>
+          <option value="onnx-community/whisper-base.en" selected>base — good balance (~135 MB)</option>
+          <option value="onnx-community/whisper-small.en">small — most accurate (~460 MB)</option>
+        </select>
+        <span class="dim" id="engine"></span>
+      </div>
+      <button class="primary" id="go" disabled>Transcribe</button>
+      <div class="bar" id="bar"><i id="barfill"></i></div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+  <div id="editsec" hidden>
+    <hr>
+    <div class="row">
+      <span class="rl"><svg class="g-comet" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="46.14" cy="17.86" r="6.00" fill="currentColor"/><circle cx="40.53" cy="13.31" r="5.31" fill="currentColor"/><circle cx="33.50" cy="10.96" r="4.65" fill="currentColor"/><circle cx="25.90" cy="11.24" r="4.03" fill="currentColor"/><circle cx="18.71" cy="14.24" r="3.44" fill="currentColor"/><circle cx="12.88" cy="19.71" r="2.89" fill="currentColor"/><circle cx="9.26" cy="27.05" r="2.39" fill="currentColor"/><circle cx="8.42" cy="35.39" r="1.94" fill="currentColor"/><circle cx="10.62" cy="43.68" r="1.54" fill="currentColor"/><circle cx="15.69" cy="50.83" r="1.20" fill="currentColor"/><circle cx="23.10" cy="55.85" r="0.94" fill="currentColor"/><circle cx="32.00" cy="58.00" r="0.80" fill="currentColor"/></svg> Editing</span>
+      <div class="rc">
+        <div class="acts">
+          <button id="check">check writing</button>
+          <button id="fixspelling" hidden>fix all spelling</button>
+          <button id="copyall">copy all</button>
+          <button id="download">download .txt</button>
+          <button id="discard">discard transcript</button>
+        </div>
+        <p class="credit">"check writing" sends the text to api.languagetool.org for grammar suggestions — the only thing on this page that leaves your browser. Red-underlined words in the text are the browser's own spellcheck; right-click them.</p>
+        <div class="status" id="status2"></div>
+      </div>
+    </div>
+  </div>
+  <hr>
+  <div class="foot">
+    <span class="small dim">Runs locally in this browser — recordings are never uploaded.</span>
+    <span class="small dim">©2026 — NOCELLCOVERAGE</span>
+  </div>
+</aside>
+
+<main class="stage" id="stage">
+  <p class="lede" id="empty">No transcript yet — drop a recording on the left.</p>
+  <input class="title" id="title" placeholder="Working title" hidden>
+  <div id="blocks"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const AUTOSAVE_KEY = "ncc_transcribe_autosave";
+const MODEL_KEY = "ncc_transcribe_model";
+const SAMPLE_RATE = 16000;
+
+let audioData = null;       // Float32Array @ 16kHz mono
+let audioDuration = 0;
+let fileName = "";
+let chunks = [];            // {text, t0, t1, issues:[{offset,length,orig,message,replacements,issueType}]}
+let worker = null;
+let device = "wasm";
+let busy = false;
+
+/* ---------- helpers ---------- */
+function setStatus(msg, err) {
+  const el = $("status"); el.textContent = msg; el.className = "status" + (err ? " err" : "");
+}
+function setStatus2(msg, err) {
+  const el = $("status2"); el.textContent = msg; el.className = "status" + (err ? " err" : "");
+}
+function fmtTime(s) {
+  s = Math.max(0, Math.round(s));
+  const m = Math.floor(s / 60);
+  return m + ":" + String(s % 60).padStart(2, "0");
+}
+function fmtMB(b) { return (b / 1048576).toFixed(0) + " MB"; }
+function autosize(ta) {
+  ta.style.height = "auto";
+  ta.style.height = Math.min(600, ta.scrollHeight + 2) + "px";
+}
+function save() {
+  try {
+    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
+      title: $("title").value,
+      chunks: chunks.map((c) => ({ text: c.text, t0: c.t0, t1: c.t1 })),
+    }));
+  } catch (e) {}
+}
+function showEditor(show) {
+  $("editsec").hidden = !show;
+  $("title").hidden = !show;
+  $("empty").hidden = show;
+}
+
+/* ---------- engine detection ---------- */
+(async () => {
+  try {
+    if (navigator.gpu && (await navigator.gpu.requestAdapter())) device = "webgpu";
+  } catch (e) {}
+  $("engine").textContent = device === "webgpu" ? "engine: WebGPU" : "engine: CPU — works, but slower";
+})();
+
+/* ---------- file pick / decode ---------- */
+$("drop").onclick = () => $("file-input").click();
+$("drop").ondragover = (e) => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = (e) => {
+  e.preventDefault(); $("drop").classList.remove("over");
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) handleFile(f);
+};
+$("file-input").onchange = (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (f) handleFile(f);
+};
+
+async function handleFile(file) {
+  if (busy) return;
+  fileName = file.name;
+  $("fileline").hidden = false;
+  $("filename").textContent = file.name;
+  $("fileinfo").textContent = "decoding…";
+  $("go").disabled = true;
+  audioData = null;
+  try {
+    const buf = await file.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SAMPLE_RATE });
+    const ab = await ctx.decodeAudioData(buf);
+    ctx.close();
+    if (ab.numberOfChannels === 1) {
+      audioData = ab.getChannelData(0);
+    } else {
+      audioData = new Float32Array(ab.length);
+      for (let c = 0; c < ab.numberOfChannels; c++) {
+        const ch = ab.getChannelData(c);
+        for (let i = 0; i < ab.length; i++) audioData[i] += ch[i] / ab.numberOfChannels;
+      }
+    }
+    audioDuration = audioData.length / SAMPLE_RATE;
+    $("fileinfo").textContent = fmtTime(audioDuration) + " · " + fmtMB(file.size);
+    $("go").disabled = false;
+    setStatus("");
+  } catch (err) {
+    $("fileinfo").textContent = "";
+    setStatus("Couldn't decode that file — if it's a raw or unusual format, convert it to mp3/wav first.", true);
+  }
+}
+
+/* ---------- transcribe ---------- */
+$("model").value = localStorage.getItem(MODEL_KEY) || $("model").value;
+$("model").onchange = () => localStorage.setItem(MODEL_KEY, $("model").value);
+
+function ensureWorker() {
+  if (worker) return worker;
+  worker = new Worker("worker.js", { type: "module" });
+  return worker;
+}
+
+$("go").onclick = () => {
+  if (!audioData || busy) return;
+  if (chunks.length && !confirm("Replace the current transcript?")) return;
+  runTranscription(device);
+};
+
+function runTranscription(dev) {
+  busy = true;
+  $("go").disabled = true;
+  $("bar").style.display = "block";
+  $("barfill").style.width = "0%";
+  setStatus("Loading model…");
+  const w = ensureWorker();
+  w.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === "download") {
+      $("barfill").style.width = Math.round((100 * m.loaded) / m.total) + "%";
+      setStatus("Downloading model — " + fmtMB(m.loaded) + " of " + fmtMB(m.total) + " (one-time, cached after)");
+    } else if (m.type === "ready") {
+      $("barfill").style.width = "0%";
+      setStatus("Transcribing… 0%");
+      w.postMessage({ type: "transcribe", audio: audioData });
+    } else if (m.type === "progress") {
+      $("barfill").style.width = m.pct + "%";
+      setStatus("Transcribing… " + m.pct + "%");
+    } else if (m.type === "result") {
+      busy = false;
+      $("go").disabled = false;
+      $("bar").style.display = "none";
+      chunks = groupSegments(m.chunks);
+      $("title").value = fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+      showEditor(true);
+      renderChunks();
+      save();
+      setStatus("Done — " + fmtTime(audioDuration) + " of audio, " + chunks.length + " block" + (chunks.length === 1 ? "" : "s") + ".");
+    } else if (m.type === "error") {
+      if (dev === "webgpu") {
+        // GPU path failed on this machine — fall back to CPU automatically
+        try { worker.terminate(); } catch (e) {}
+        worker = null;
+        device = "wasm";
+        $("engine").textContent = "engine: CPU — WebGPU failed, fell back";
+        runTranscription("wasm");
+        return;
+      }
+      busy = false;
+      $("go").disabled = false;
+      $("bar").style.display = "none";
+      setStatus("Transcription failed: " + m.error, true);
+    }
+  };
+  w.onerror = (e) => {
+    busy = false;
+    $("go").disabled = false;
+    $("bar").style.display = "none";
+    setStatus("Worker error: " + (e.message || "couldn't load the transcription engine (check your connection)"), true);
+  };
+  w.postMessage({ type: "load", model: $("model").value, device: dev });
+}
+
+/* Group Whisper's sentence-level segments into paragraph-ish blocks:
+   new block on a pause of 1s+ or when the current one passes ~800 chars. */
+function groupSegments(segs) {
+  const out = [];
+  let cur = null;
+  for (const s of segs) {
+    const text = (s.text || "").trim();
+    if (!text) continue;
+    if (cur && (s.t0 - cur.t1 < 1.0) && cur.text.length < 800) {
+      cur.text += " " + text;
+      cur.t1 = s.t1;
+    } else {
+      if (cur) out.push(cur);
+      cur = { text, t0: s.t0, t1: s.t1, issues: [] };
+    }
+  }
+  if (cur) out.push(cur);
+  return out.length ? out : [{ text: "", t0: 0, t1: 0, issues: [] }];
+}
+
+/* ---------- editor ---------- */
+function renderChunks() {
+  const wrap = $("blocks");
+  wrap.innerHTML = "";
+  chunks.forEach((c, i) => {
+    if (!c.issues) c.issues = [];
+    const div = document.createElement("div"); div.className = "block";
+    const bar = document.createElement("div"); bar.className = "block-bar";
+    const stamp = document.createElement("span"); stamp.className = "stamp";
+    stamp.textContent = fmtTime(c.t0) + "–" + fmtTime(c.t1);
+    const actions = document.createElement("div"); actions.className = "actions";
+    const mk = (t, fn, disabled) => {
+      const b = document.createElement("button"); b.textContent = t; b.onclick = fn;
+      if (disabled) b.disabled = true;
+      actions.appendChild(b);
+    };
+    const ta = document.createElement("textarea");
+    mk("merge ↑", () => {
+      chunks[i - 1].text += " " + c.text;
+      chunks[i - 1].t1 = c.t1;
+      chunks[i - 1].issues = [];
+      chunks.splice(i, 1);
+      renderChunks(); save();
+    }, i === 0);
+    mk("split", () => {
+      const pos = ta.selectionStart;
+      if (pos <= 0 || pos >= c.text.length) { setStatus2("Click where the split should go inside the text first, then hit split."); return; }
+      const a = c.text.slice(0, pos).trim(), b = c.text.slice(pos).trim();
+      const mid = c.t0 + (c.t1 - c.t0) * (pos / c.text.length);
+      chunks.splice(i, 1,
+        { text: a, t0: c.t0, t1: mid, issues: [] },
+        { text: b, t0: mid, t1: c.t1, issues: [] });
+      renderChunks(); save(); setStatus2("");
+    });
+    mk("copy", async () => {
+      try { await navigator.clipboard.writeText(c.text); setStatus2("Block copied."); } catch (e) {}
+    });
+    mk("remove", () => { chunks.splice(i, 1); renderChunks(); save(); });
+    bar.appendChild(stamp); bar.appendChild(actions);
+    div.appendChild(bar);
+    ta.value = c.text;
+    ta.spellcheck = true;
+    ta.oninput = () => {
+      c.text = ta.value;
+      if (c.issues.length) { c.issues = []; renderIssues(div, i); updateFixButton(); }
+      autosize(ta); save();
+    };
+    div.appendChild(ta);
+    const iss = document.createElement("div"); iss.className = "issues";
+    div.appendChild(iss);
+    wrap.appendChild(div);
+    autosize(ta);
+    renderIssues(div, i);
+  });
+  updateFixButton();
+}
+
+function renderIssues(blockDiv, i) {
+  const wrap = blockDiv.querySelector(".issues");
+  wrap.innerHTML = "";
+  (chunks[i].issues || []).forEach((iss, j) => {
+    const row = document.createElement("div"); row.className = "issue";
+    const orig = document.createElement("span"); orig.className = "orig"; orig.textContent = iss.orig;
+    row.appendChild(orig);
+    if (iss.replacements.length) {
+      const arrow = document.createElement("span"); arrow.textContent = "→"; arrow.className = "dim";
+      row.appendChild(arrow);
+      iss.replacements.forEach((r) => {
+        const b = document.createElement("button"); b.textContent = r;
+        b.onclick = () => applyIssue(i, j, r);
+        row.appendChild(b);
+      });
+    }
+    const msg = document.createElement("span"); msg.className = "msg"; msg.textContent = iss.message;
+    row.appendChild(msg);
+    const ign = document.createElement("button"); ign.textContent = "ignore"; ign.className = "dim";
+    ign.onclick = () => { chunks[i].issues.splice(j, 1); renderIssues(blockDiv, i); updateFixButton(); };
+    row.appendChild(ign);
+    wrap.appendChild(row);
+  });
+}
+
+function applyIssue(ci, ii, repl) {
+  const c = chunks[ci], iss = c.issues[ii];
+  c.text = c.text.slice(0, iss.offset) + repl + c.text.slice(iss.offset + iss.length);
+  const delta = repl.length - iss.length;
+  c.issues.splice(ii, 1);
+  c.issues.forEach((o) => { if (o.offset > iss.offset) o.offset += delta; });
+  renderChunks(); save();
+}
+
+function updateFixButton() {
+  const n = chunks.reduce((a, c) => a + (c.issues || []).filter((x) => x.issueType === "misspelling" && x.replacements.length).length, 0);
+  $("fixspelling").hidden = n === 0;
+  $("fixspelling").textContent = "fix all spelling (" + n + ")";
+}
+
+/* ---------- grammar / spell check via LanguageTool ---------- */
+$("check").onclick = async () => {
+  if (!chunks.length) return;
+  $("check").disabled = true;
+  try {
+    chunks.forEach((c) => (c.issues = []));
+    // batch consecutive blocks into requests under the free API's ~20KB limit
+    const batches = [];
+    let cur = { items: [], len: 0 };
+    chunks.forEach((c, i) => {
+      if (cur.len + c.text.length + 2 > 19000 && cur.items.length) { batches.push(cur); cur = { items: [], len: 0 }; }
+      cur.items.push(i); cur.len += c.text.length + 2;
+    });
+    if (cur.items.length) batches.push(cur);
+    let total = 0;
+    for (let bi = 0; bi < batches.length; bi++) {
+      setStatus2("Checking writing…" + (batches.length > 1 ? " (" + (bi + 1) + "/" + batches.length + ")" : ""));
+      let text = "";
+      const map = [];
+      for (const i of batches[bi].items) {
+        map.push({ chunk: i, start: text.length, end: text.length + chunks[i].text.length });
+        text += chunks[i].text + "\n\n";
+      }
+      const res = await fetch("https://api.languagetool.org/v2/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ text, language: "en-US" }),
+      });
+      if (!res.ok) throw new Error("grammar service said " + res.status + (res.status === 429 ? " — too many requests, wait a minute" : ""));
+      const data = await res.json();
+      for (const m of data.matches || []) {
+        const seg = map.find((s) => m.offset >= s.start && m.offset + m.length <= s.end);
+        if (!seg) continue;
+        chunks[seg.chunk].issues.push({
+          offset: m.offset - seg.start,
+          length: m.length,
+          orig: text.substr(m.offset, m.length),
+          message: m.shortMessage || m.message || "",
+          replacements: (m.replacements || []).slice(0, 3).map((r) => r.value),
+          issueType: (m.rule && m.rule.issueType) || "",
+        });
+        total++;
+      }
+      if (bi < batches.length - 1) await new Promise((r) => setTimeout(r, 3500));
+    }
+    chunks.forEach((c) => c.issues.sort((a, b) => a.offset - b.offset));
+    renderChunks();
+    setStatus2(total ? total + " suggestion" + (total === 1 ? "" : "s") + " — click a replacement to apply it." : "No issues found.");
+  } catch (err) {
+    setStatus2("Check failed: " + err.message, true);
+  }
+  $("check").disabled = false;
+};
+
+$("fixspelling").onclick = () => {
+  chunks.forEach((c) => {
+    const fixes = (c.issues || [])
+      .filter((x) => x.issueType === "misspelling" && x.replacements.length)
+      .sort((a, b) => b.offset - a.offset); // back-to-front so offsets stay valid
+    for (const f of fixes) {
+      c.text = c.text.slice(0, f.offset) + f.replacements[0] + c.text.slice(f.offset + f.length);
+    }
+    c.issues = (c.issues || []).filter((x) => !(x.issueType === "misspelling" && x.replacements.length));
+  });
+  renderChunks(); save();
+  setStatus2("Spelling fixes applied.");
+};
+
+/* ---------- output ---------- */
+$("copyall").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(chunks.map((c) => c.text).join("\n\n"));
+    setStatus2("Full transcript copied.");
+  } catch (e) { setStatus2("Couldn't copy — select the text manually.", true); }
+};
+
+$("download").onclick = () => {
+  const blob = new Blob([chunks.map((c) => c.text).join("\n\n") + "\n"], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = ($("title").value.trim() || "transcript").replace(/[^a-z0-9 _-]+/gi, "") + ".txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$("discard").onclick = () => {
+  if (!confirm("Discard this transcript?")) return;
+  chunks = [];
+  localStorage.removeItem(AUTOSAVE_KEY);
+  $("blocks").innerHTML = "";
+  $("title").value = "";
+  showEditor(false);
+  setStatus(""); setStatus2("");
+};
+
+$("title").oninput = save;
+
+/* ---------- restore autosave ---------- */
+(() => {
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d.chunks || !d.chunks.length || !d.chunks.some((c) => c.text && c.text.trim())) return;
+    chunks = d.chunks.map((c) => ({ text: c.text || "", t0: c.t0 || 0, t1: c.t1 || 0, issues: [] }));
+    $("title").value = d.title || "";
+    showEditor(true);
+    renderChunks();
+    setStatus2("Restored your last transcript — discard it if you're done with it.");
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
