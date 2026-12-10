@@ -9,4 +9,4 @@ text blocks to chop up for the blog.
 - Grammar suggestions via the free LanguageTool API (text only, on request).
 - Styled after nocellcoverage.xyz.
 
-Live at: https://nocellcoverage.github.io/transcriber/
+Live at: https://transcribe.nocellcoverage.xyz/
