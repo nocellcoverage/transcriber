@@ -49,7 +49,9 @@ hr{border:0;border-top:1px solid var(--rule);margin:12px 0}
 .row .rc{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .links{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
 .credit{font-style:italic;color:var(--ink2);font-size:12.5px;line-height:1.35}
-.foot{display:flex;flex-direction:column;gap:0;margin-top:auto;padding-top:12px}
+.pet-slot{margin-top:auto;padding-top:12px}
+.pet-slot canvas{width:128px;height:88px;image-rendering:pixelated;display:block;cursor:pointer}
+.foot{display:flex;flex-direction:column;gap:0;padding-top:12px}
 .foot span{line-height:19px}
 
 /* controls */
@@ -145,6 +147,7 @@ select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var
       <div class="status" id="status"></div>
     </div>
   </div>
+  <div class="pet-slot"><canvas id="pet" width="32" height="22"></canvas></div>
   <hr>
   <div class="foot">
     <span class="small dim">Runs locally in this browser — recordings are never uploaded.</span>
@@ -273,6 +276,7 @@ $("go").onclick = () => {
 
 function runTranscription(dev) {
   busy = true;
+  window.petListening && petListening(true);
   $("go").disabled = true;
   $("bar").style.display = "block";
   $("barfill").style.width = "0%";
@@ -292,6 +296,7 @@ function runTranscription(dev) {
       setStatus("Transcribing… " + m.pct + "%");
     } else if (m.type === "result") {
       busy = false;
+      window.petListening && petListening(false);
       $("go").disabled = false;
       $("bar").style.display = "none";
       entries.unshift({
@@ -314,6 +319,7 @@ function runTranscription(dev) {
         return;
       }
       busy = false;
+      window.petListening && petListening(false);
       $("go").disabled = false;
       $("bar").style.display = "none";
       setStatus("Transcription failed: " + m.error, true);
@@ -321,6 +327,7 @@ function runTranscription(dev) {
   };
   w.onerror = (e) => {
     busy = false;
+    window.petListening && petListening(false);
     $("go").disabled = false;
     $("bar").style.display = "none";
     setStatus("Worker error: " + (e.message || "couldn't load the transcription engine (check your connection)"), true);
@@ -595,6 +602,101 @@ function fixSpelling(en) {
     entries = entries.filter((en) => en.chunks.length);
   } catch (e) {}
   renderEntries();
+})();
+
+/* ---------- pet ----------
+   A small dithered blob that lives above the footer.
+   Idles and blinks; typing excites it; it sways and looks around while
+   transcribing; falls asleep if ignored; click to poke. */
+(() => {
+  const cv = $("pet");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = 32, H = 22;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let excitement = 0;          // 0..1, decays over time
+  let listening = false;
+  let lastPlay = Date.now();
+  let blinkUntil = 0, nextBlink = Date.now() + 3000 + Math.random() * 4000;
+  let hopY = 0, hopV = 0;
+  let t = 0;
+
+  // 4x4 Bayer matrix for the dithered edge
+  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
+  function sleeping() { return !listening && excitement < 0.05 && Date.now() - lastPlay > 90000; }
+  function excite(n) { excitement = Math.min(1, excitement + n); lastPlay = Date.now(); }
+
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el && (el.tagName === "TEXTAREA" || el.classList.contains("etitle"))) excite(0.25);
+  });
+  cv.addEventListener("click", () => { excite(0.6); if (hopY === 0) hopV = -2.2; });
+  window.petListening = (on) => { listening = on; lastPlay = Date.now(); };
+  window.NCC_PET = { get state() { return sleeping() ? "sleeping" : listening ? "listening" : excitement > 0.25 ? "excited" : "idle"; }, excite };
+
+  function draw(now) {
+    t += 1;
+    excitement = Math.max(0, excitement - 0.004);
+    hopY += hopV; hopV += 0.4;
+    if (hopY > 0) { hopY = 0; hopV = 0; }
+    const slp = sleeping();
+    const exc = excitement;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2 + (listening ? Math.sin(t / 9) * 2 : 0);
+    const baseR = 7;
+    const breathe = Math.sin(t / (slp ? 26 : exc > 0.25 ? 5 : 14));
+    const bounce = exc > 0.25 ? Math.abs(Math.sin(t / 4)) * 3 * exc : 0;
+    const cy = H - baseR - 1 - bounce + hopY;
+    const squash = slp ? 0.72 : 1 - bounce * 0.04 + breathe * 0.05;
+
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const dx = (x - cx) / 1.15, dy = (y - cy) / squash;
+        const ang = Math.atan2(dy, dx);
+        const wob = 1 + 0.13 * Math.sin(ang * 3 + t / (exc > 0.25 ? 5 : 17)) + 0.09 * Math.sin(ang * 5 - t / 23);
+        const d = Math.sqrt(dx * dx + dy * dy) / (baseR * wob);
+        if (d < 1) {
+          const edge = (1 - d) * 4;
+          if (edge > 1 || edge > B[(y % 4) * 4 + (x % 4)]) {
+            ctx.fillStyle = "#BBBBBB";
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+
+    const blink = now < blinkUntil;
+    if (now > nextBlink) { blinkUntil = now + 180; nextBlink = now + 2500 + Math.random() * 4500; }
+    const look = listening ? Math.round(Math.sin(t / 20) * 2) : 0;
+    const ey = Math.round(cy - 2), ex1 = Math.round(cx - 3 + look), ex2 = Math.round(cx + 2 + look);
+    ctx.fillStyle = "#1C1C1C";
+    if (slp || blink) {
+      ctx.fillRect(ex1, ey + 1, 2, 1);
+      ctx.fillRect(ex2, ey + 1, 2, 1);
+    } else {
+      const eh = exc > 0.5 ? 3 : 2;
+      ctx.fillRect(ex1, ey - (eh - 2), 2, eh);
+      ctx.fillRect(ex2, ey - (eh - 2), 2, eh);
+    }
+
+    if (slp) {
+      ctx.fillStyle = "#868481";
+      const ph = Math.floor(t / 20) % 3;
+      ctx.fillRect(Math.round(cx + 8), Math.round(cy - 8 - ph), 1, 1);
+      ctx.fillRect(Math.round(cx + 10), Math.round(cy - 11 - ph), 1, 1);
+    }
+  }
+
+  if (reduced) { t = 3; draw(0); return; }
+  let last = 0;
+  (function loop(now) {
+    requestAnimationFrame(loop);
+    if (now - last < 110) return; // ~9 fps, pixel-animation cadence
+    last = now;
+    draw(now);
+  })(0);
 })();
 </script>
 </body>
