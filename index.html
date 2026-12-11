@@ -49,8 +49,9 @@ hr{border:0;border-top:1px solid var(--rule);margin:12px 0}
 .row .rc{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .links{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
 .credit{font-style:italic;color:var(--ink2);font-size:12.5px;line-height:1.35}
-.portrait{position:relative;flex:0 0 75px;width:75px;height:75px;cursor:pointer}
-.portrait video{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:0;transition:opacity .15s}
+.portrait{position:relative;flex:0 0 93px;width:93px;height:93px;cursor:pointer}
+.portrait video{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);image-rendering:pixelated;opacity:0;transition:opacity .15s}
+.portrait .frame{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 .portrait video.on{opacity:1}
 .foot{display:flex;flex-direction:row;align-items:center;gap:14px;margin-top:auto;padding-top:12px}
 .footcopy{display:flex;flex-direction:column;gap:0}
@@ -155,6 +156,7 @@ select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var
       <video id="v-idle" src="pet/idle.mp4" poster="pet/poster.png" muted loop playsinline preload="auto"></video>
       <video id="v-roar" src="pet/roar.mp4" muted playsinline preload="auto"></video>
       <video id="v-sleep" src="pet/sleep.mp4" muted playsinline preload="auto"></video>
+      <img class="frame" src="pet/frame.png" alt="">
     </div>
     <div class="footcopy">
       <span class="small dim">Runs locally in this browser — recordings are never uploaded.</span>
