@@ -49,12 +49,10 @@ hr{border:0;border-top:1px solid var(--rule);margin:12px 0}
 .row .rc{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .links{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
 .credit{font-style:italic;color:var(--ink2);font-size:12.5px;line-height:1.35}
-.pet-slot{margin-top:auto;padding-top:12px}
-.portrait{position:relative;width:160px;height:160px;border:1px solid var(--rule);background:#141414;padding:4px;cursor:pointer}
-.portrait::after{content:"";position:absolute;inset:4px;border:1px solid var(--rule);pointer-events:none}
-.portrait video{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:cover;opacity:0;transition:opacity .25s}
+.portrait{position:relative;width:40px;height:40px;cursor:pointer;margin-bottom:6px}
+.portrait video{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:0;transition:opacity .15s}
 .portrait video.on{opacity:1}
-.foot{display:flex;flex-direction:column;gap:0;padding-top:12px}
+.foot{display:flex;flex-direction:column;gap:0;margin-top:auto;padding-top:12px}
 .foot span{line-height:19px}
 
 /* controls */
@@ -150,15 +148,13 @@ select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var
       <div class="status" id="status"></div>
     </div>
   </div>
-  <div class="pet-slot">
+  <hr>
+  <div class="foot">
     <div class="portrait" id="portrait">
-      <video id="v-idle" src="pet/idle.mp4" poster="pet/poster.jpg" muted loop playsinline preload="auto"></video>
+      <video id="v-idle" src="pet/idle.mp4" poster="pet/poster.png" muted loop playsinline preload="auto"></video>
       <video id="v-roar" src="pet/roar.mp4" muted playsinline preload="auto"></video>
       <video id="v-sleep" src="pet/sleep.mp4" muted playsinline preload="auto"></video>
     </div>
-  </div>
-  <hr>
-  <div class="foot">
     <span class="small dim">Runs locally in this browser — recordings are never uploaded.</span>
     <span class="small dim">"check writing" sends text to api.languagetool.org — the only thing that leaves.</span>
     <span class="small dim">©2026 — NOCELLCOVERAGE</span>
