@@ -155,7 +155,10 @@ select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var
     <div class="portrait" id="portrait">
       <video id="v-idle" src="pet/idle.mp4" poster="pet/poster.png" muted loop playsinline preload="auto"></video>
       <video id="v-roar" src="pet/roar.mp4" muted playsinline preload="auto"></video>
+      <video id="v-fidget" src="pet/fidget.mp4" muted playsinline preload="auto"></video>
+      <video id="v-alert" src="pet/alert.mp4" muted loop playsinline preload="auto"></video>
       <video id="v-sleep" src="pet/sleep.mp4" muted playsinline preload="auto"></video>
+      <video id="v-sleeploop" src="pet/sleeploop.mp4" muted loop playsinline preload="auto"></video>
       <img class="frame" src="pet/frame.png" alt="">
     </div>
     <div class="footcopy">
@@ -615,59 +618,82 @@ function fixSpelling(en) {
 })();
 
 /* ---------- pet portrait ----------
-   Unit-portrait dragon in a frame above the footer, driven by three
-   pre-rendered clips: idle loop, roar reaction, falling asleep.
-   Typing or clicking the portrait triggers the roar (with a cooldown);
-   90s of inactivity plays the sleep clip and holds its last frame. */
+   Unit-portrait dragon above the footer, driven by pre-rendered dithered
+   clips. States: idle loop; random fidget intercut; roar on typing/click
+   (12s cooldown); alert loop while transcribing; falling-asleep after 90s,
+   then a sleeping-breath loop so it never freezes. Poke to wake. */
 (() => {
   const box = $("portrait");
   if (!box) return;
-  const vids = { idle: $("v-idle"), roar: $("v-roar"), sleep: $("v-sleep") };
+  const vids = {
+    idle: $("v-idle"), fidget: $("v-fidget"), roar: $("v-roar"),
+    alert: $("v-alert"), sleep: $("v-sleep"), sleeping: $("v-sleeploop"),
+  };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let state = "idle";
+  let listening = false;
   let lastPlay = Date.now();
   let roarCooldown = 0;
+  let nextFidget = Date.now() + 15000 + Math.random() * 25000;
 
-  function show(name) {
-    for (const k in vids) vids[k].classList.toggle("on", k === name);
-  }
+  function show(name) { for (const k in vids) vids[k].classList.toggle("on", k === name); }
   function play(name) {
     const v = vids[name];
     try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
     show(name);
   }
-  function toIdle() { state = "idle"; play("idle"); }
+  function toIdle() {
+    state = "idle"; play("idle");
+    nextFidget = Date.now() + 15000 + Math.random() * 25000;
+  }
   function react() {
     lastPlay = Date.now();
-    const now = Date.now();
     if (reduced) return;
-    if (state === "sleep") { toIdle(); return; }   // first poke just wakes it
-    if (now < roarCooldown || state === "roar") return;
+    if (state === "sleep" || state === "sleeping") { toIdle(); return; } // first poke just wakes it
+    if (state === "roar") return;
+    const now = Date.now();
+    if (now < roarCooldown) return;
     roarCooldown = now + 12000;
-    state = "roar";
-    play("roar");
+    state = "roar"; play("roar");
   }
 
-  vids.roar.addEventListener("ended", () => { if (state === "roar") toIdle(); });
-  // sleep clip simply ends and holds its last frame
+  vids.roar.addEventListener("ended", () => {
+    if (state !== "roar") return;
+    if (listening) { state = "alert"; play("alert"); } else toIdle();
+  });
+  vids.fidget.addEventListener("ended", () => { if (state === "fidget") toIdle(); });
+  vids.sleep.addEventListener("ended", () => { if (state === "sleep") { state = "sleeping"; play("sleeping"); } });
 
   document.addEventListener("input", (e) => {
     const el = e.target;
     if (el && (el.tagName === "TEXTAREA" || el.classList.contains("etitle"))) react();
   });
   box.addEventListener("click", react);
-  window.petListening = () => { lastPlay = Date.now(); };
+
+  window.petListening = (on) => {
+    listening = !!on;
+    lastPlay = Date.now();
+    if (reduced) return;
+    if (on) { if (state !== "roar") { state = "alert"; play("alert"); } }
+    else if (state === "alert") toIdle();
+  };
   window.NCC_PET = { get state() { return state; }, react };
 
   setInterval(() => {
-    if (!reduced && state === "idle" && Date.now() - lastPlay > 90000) {
-      state = "sleep";
-      play("sleep");
-    }
-  }, 5000);
+    if (reduced) return;
+    const now = Date.now();
+    if (state === "idle" && now - lastPlay > 90000) { state = "sleep"; play("sleep"); return; }
+    if (state === "idle" && now > nextFidget) { state = "fidget"; play("fidget"); }
+  }, 4000);
 
-  if (reduced) { show("idle"); }
-  else { toIdle(); }
+  // browsers pause offscreen/hidden videos; resume whatever state we're in
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || reduced) return;
+    const v = vids[state];
+    if (v && v.paused && state !== "sleep") { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  });
+
+  if (reduced) { show("idle"); } else { toIdle(); }
 })();
 </script>
 </body>
