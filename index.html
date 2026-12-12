@@ -170,7 +170,8 @@ select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var
 </aside>
 
 <main class="stage">
-  <p class="lede" id="empty">No entries yet — drop a recording on the left.</p>
+  <div class="small"><button id="newnote">⋯ new note</button></div>
+  <p class="lede" id="empty">No entries yet — drop a recording on the left, or start a note.</p>
   <div id="entries"></div>
 </main>
 
@@ -211,7 +212,7 @@ function save() {
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
       v: 2,
       entries: entries.map((en) => ({
-        title: en.title, duration: en.duration, open: en.open,
+        title: en.title, duration: en.duration, open: en.open, note: !!en.note,
         chunks: en.chunks.map((c) => ({ text: c.text, t0: c.t0, t1: c.t1 })),
       })),
     }));
@@ -448,7 +449,7 @@ function blockEl(en, c, i) {
   const div = document.createElement("div"); div.className = "block";
   const bar = document.createElement("div"); bar.className = "block-bar";
   const stamp = document.createElement("span"); stamp.className = "stamp";
-  stamp.textContent = fmtTime(c.t0) + "–" + fmtTime(c.t1);
+  stamp.textContent = en.note ? "" : fmtTime(c.t0) + "–" + fmtTime(c.t1);
   const actions = document.createElement("div"); actions.className = "actions";
   const mk = (t, fn, disabled) => {
     const b = document.createElement("button"); b.textContent = t; b.onclick = fn;
@@ -593,6 +594,19 @@ function fixSpelling(en) {
   renderEntries(); save();
 }
 
+/* ---------- notes ---------- */
+$("newnote").onclick = () => {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  entries.unshift({
+    title: String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + " " + p(d.getHours()) + p(d.getMinutes()),
+    duration: 0, open: true, note: true, status: "",
+    chunks: [{ text: "", t0: 0, t1: 0, issues: [] }],
+  });
+  renderEntries(); save();
+  const ta = $("entries").querySelector("textarea");
+  if (ta) ta.focus();
+};
+
 /* ---------- restore autosave (with migration from the single-entry format) ---------- */
 (() => {
   try {
@@ -601,7 +615,7 @@ function fixSpelling(en) {
     const d = JSON.parse(raw);
     if (d && d.v === 2 && Array.isArray(d.entries)) {
       entries = d.entries.map((en) => ({
-        title: en.title || "", duration: en.duration || 0, open: !!en.open, status: "",
+        title: en.title || "", duration: en.duration || 0, open: !!en.open, note: !!en.note, status: "",
         chunks: (en.chunks || []).map((c) => ({ text: c.text || "", t0: c.t0 || 0, t1: c.t1 || 0, issues: [] })),
       }));
     } else if (d && Array.isArray(d.chunks) && d.chunks.some((c) => c.text && c.text.trim())) {
