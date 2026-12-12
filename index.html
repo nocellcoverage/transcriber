@@ -50,7 +50,7 @@ hr{border:0;border-top:1px solid var(--rule);margin:12px 0}
 .links{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
 .credit{font-style:italic;color:var(--ink2);font-size:12.5px;line-height:1.35}
 .portrait{position:relative;width:102px;height:102px;cursor:pointer;margin-bottom:8px}
-.portrait video{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);image-rendering:pixelated;opacity:0;transition:opacity .15s}
+.portrait video{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);image-rendering:pixelated;opacity:0}
 .portrait .frame{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 .portrait video.on{opacity:1}
 .foot{display:flex;flex-direction:column;gap:0;margin-top:auto;padding-top:12px}
@@ -637,10 +637,21 @@ function fixSpelling(en) {
   let nextFidget = Date.now() + 15000 + Math.random() * 25000;
 
   function show(name) { for (const k in vids) vids[k].classList.toggle("on", k === name); }
+  let playSeq = 0;
   function play(name) {
     const v = vids[name];
-    try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-    show(name);
+    const seq = ++playSeq;
+    try {
+      v.currentTime = 0;
+      const p = v.play(); if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    // hard cut, but only once the incoming clip has an actual frame rendered —
+    // no blank frame, no two clips blending at half opacity
+    if (v.requestVideoFrameCallback) {
+      v.requestVideoFrameCallback(() => { if (seq === playSeq) show(name); });
+    } else {
+      show(name);
+    }
   }
   function toIdle() {
     state = "idle"; play("idle");
