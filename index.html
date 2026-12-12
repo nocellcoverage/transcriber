@@ -83,7 +83,7 @@ select{font:inherit;color:var(--hi);background:var(--imgbg);border:1px solid var
 .etitle::placeholder{color:var(--ink2);font-style:italic}
 .emeta{font-size:12px;font-style:italic;color:var(--ink2);white-space:nowrap}
 .erm{font-size:12.5px;color:var(--ink2)}
-.erm:hover{color:#c04b4b}
+.erm:hover,.erm[data-armed]{color:#c04b4b}
 .entry-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
 .acts-row{display:flex;gap:16px;font-size:12.5px;flex-wrap:wrap}
 .block{background:var(--imgbg);border:1px solid var(--rule);padding:10px 12px;margin-bottom:8px}
@@ -395,9 +395,15 @@ function entryEl(en, ei) {
   meta.textContent = en.chunks.length + " block" + (en.chunks.length === 1 ? "" : "s")
     + (en.duration ? " · " + fmtTime(en.duration) : "");
   const rm = document.createElement("button"); rm.className = "erm"; rm.textContent = "remove";
+  let armTimer = null;
   rm.onclick = () => {
-    if (!confirm('Remove entry "' + (en.title || "Untitled") + '"?')) return;
-    entries.splice(ei, 1); renderEntries(); save();
+    if (rm.dataset.armed) {
+      clearTimeout(armTimer);
+      entries.splice(ei, 1); renderEntries(); save();
+      return;
+    }
+    rm.dataset.armed = "1"; rm.textContent = "sure?";
+    armTimer = setTimeout(() => { delete rm.dataset.armed; rm.textContent = "remove"; }, 2500);
   };
   head.append(tog, ti, meta, rm);
   e.appendChild(head);
